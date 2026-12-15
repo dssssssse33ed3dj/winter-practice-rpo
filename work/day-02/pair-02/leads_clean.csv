@@ -1,0 +1,9 @@
+request_id,created_at,name,email,direction,utm_source,utm_medium,utm_campaign,status
+REQ-001,"46288,52778",Иван Тестов,student1@example.com,,telegram,social,lesson07,new
+REQ-002,"46288,53056",Анна,student2@example.com,,vk,social,lesson07,new
+REQ-003,#VALUE!,Петр,student3@example.com,,telegram,social,lesson07,done
+REQ-004,"46288,54236",Мария,student4@example.com,,direct,none,not_set,new
+REQ-005,"46288,54514",Олег,student5@example.com,,telegram,social,lesson07,done
+REQ-006,"46289,38194",Елена,student6@example.com,,telegram,social,lesson08,new
+REQ-007,"46289,38889",Максим,student7@example.com,,vk,social,lesson08,done
+REQ-008,#VALUE!,Ирина,student8@example.com,,telegram,social,lesson08,new
