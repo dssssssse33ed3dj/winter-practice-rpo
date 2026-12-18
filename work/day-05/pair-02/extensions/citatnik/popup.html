@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Цитатник - проба</title>
+  <link rel="stylesheet" href="popup.css">
+  <script defer src="popup.js"></script>
+</head>
+<body>
+  <header><img src="icon.png" width="36" alt="">Цитатник - проба</header>
+  <label>Цитата
+    <textarea id="quote" rows="3" maxlength="400"
+      placeholder="Можно вставить текст вручную"></textarea>
+  </label>
+  <label>Источник
+    <input id="source" maxlength="100" placeholder="Название статьи">
+  </label>
+  <button id="save">Сохранить</button>
+  <p id="status" role="status"></p>
+  <h2>Мои цитаты <span id="count"></span></h2>
+  <div id="list"></div>
+</body>
+</html>
