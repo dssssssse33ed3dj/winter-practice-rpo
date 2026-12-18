@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Цитатник - проба",
+  "description": "Сохраняет выделенную фразу и название страницы на этом компьютере.",
+  "version": "1.0.0",
+  "icons": {
+    "128": "icon.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": "icon.png"
+  },
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting"
+  ]
+}
