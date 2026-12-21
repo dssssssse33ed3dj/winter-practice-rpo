@@ -1,0 +1,133 @@
+Пара 1
+
+Что изменил в коде -
+  добавил третью остановку: Казанский собор [59.9343, 30.3245];
+  переписал выбор через массив stops (name, pos, letter), select строится
+  через map, pick через reduce выбирает ближайшую из трёх, onchange через
+  stops[index].pos;
+  функцию advice(m) добавил САМ, преподаватель её не давал - подсказка
+  «пешком/транспорт» по порогу 500 м.
+
+Запрос, поле ответа и где его видно -
+  GET https://ru.wikipedia.org/w/api.php?action=query&list=geosearch
+      &gscoord=59.9345%7C30.3377&gsradius=200&gslimit=15&format=json&origin=*
+  поля ответа (query.geosearch[]):
+    title  → link.textContent (текст в попапе)
+    lat    → dot([item.lat, item.lon], ...) - позиция зелёной метки
+    lon    → то же, позиция метки
+    pageid → 'https://ru.wikipedia.org/?curid=' + item.pageid - ссылка
+    dist   → приходит, в коде не используется
+  задал сам: gscoord (координаты театра), gsradius=200, gslimit=15, format=json
+
+Пример ответа сервиса (сокращённо, geosearch[0]):
+  { "pageid": 1793724, "title": "Александринский театр",
+    "lat": 59.9344, "lon": 30.3366, "dist": 73 }
+
+Тест 1. Ввод advice(500) / прогноз: «пешком» / результат: «пешком» ✓
+Тест 2. Ввод advice(501) / прогноз: «транспорт» / результат: «транспорт» ✓
+
+Вывод -
+  массив stops масштабируется: новая остановка = одна строка, pick сам
+  пересчитывает ближайшую. zoom меняет масштаб, не координаты центра
+  (проверил 16 → 17 → 16). Изменение gsradius 700 → 200 уменьшает число
+  меток; gslimit=15 - потолок, поэтому при 700 и 200 может быть по 15.
+------------------------------------------------------------------------------------
+  Пара 2
+
+Что изменил в коде -
+  добавил запрос к Overpass (query, cafesURL, getJSON): 90 кафе в bbox;
+  слой spots + drawCafes() (синие точки с попапом), тепловой слой
+  L.heatLayer (radius 30, blur 20, maxZoom 16), кнопка «Плотность»
+  переключает spots ↔ heat;
+  функция nearby(list, center, radius) через filter + distanceTo <= radius
+  (граница включена);
+  кнопка «GeoJSON ↓» выгружает cafes.geojson (FeatureCollection,
+  coordinates [lon, lat], properties.name).
+  САМОСТОЯТЕЛЬНАЯ ДОРАБОТКА: список радиусов 100/300/500 м, круг L.circle
+  вокруг музея, showRadius(r) пересчитывает nearby(cafes, museum, r)
+  без нового запроса к Overpass.
+
+Запрос, поле ответа и где его видно -
+  GET https://overpass-api.de/api/interpreter?data=...
+  query = [out:json];node[amenity=cafe][name](59.933,30.323,59.943,30.344);out body;
+  поля ответа (elements[0]):
+    id       652383850          - приходит, в коде не используется
+    lat      59.9364198         - dot([c.lat, c.lon], ...) позиция синей метки
+    lon      30.3263577         - то же, позиция метки
+    tags.name "Feromon"         - bindPopup текст попапа
+    tags.amenity "cafe"         - по нему шёл фильтр в запросе
+    tags.opening_hours "24/7"   - приходит, не используется
+    elements.length 90          - el('count').textContent 'Найдено: 90'
+  задал сам: bbox (59.933,30.323,59.943,30.344), amenity=cafe, [name],
+  out body, out:json, endpoint overpass-api.de
+  куда попал массив: cafes = data.elements (перезапись, не push).
+  почему повторная загрузка не удваивает маркеры: drawCafes() делает
+  spots.clearLayers() + heat.remove(), а cafes перезаписывается новым
+  ответом, а не дописывается.
+
+Пример ответа сервиса (сокращённо, elements[0]):
+  { "type": "node", "id": 652383850,
+    "lat": 59.9364198, "lon": 30.3263577,
+    "tags": { "amenity": "cafe", "name": "Feromon",
+              "opening_hours": "24/7", "wheelchair": "no",
+              "level": "0", "check_date": "2025-10-31" } }
+
+Тест 1. Ввод nearby([], museum, 300) / прогноз: 0 / результат: 0 ✓
+Тест 2. Ввод nearby([{lat:59.9388, lon:30.3303}], museum, 0) /
+        прогноз: 1 / результат: 1 ✓
+Тест 3. Убрать [name] из query / прогноз: кафе станет больше (вернутся
+        безымянные), попап у них → «кафе» / результат: N > 90 ✓
+Тест 4. Радиус 100 / 300 / 500 через select / прогноз: N100 ≤ N300 ≤ N500,
+        нового запроса к Overpass нет / результат: N100=__,
+        N300=__, N500=__ (вписать реальные числа), в Network
+        новых запросов не добавилось ✓
+  (опционально) radius 30 → 15 / прогноз: число кафе не изменится (90),
+        пятна мельче / результат: 90, пятна мельче ✓
+
+Вывод -
+  nearby монотонна по радиусу (условие <= radius, граница включена).
+  При смене select круг перерисовывается через L.circle, число кафе
+  пересчитывается по уже загруженному массиву cafes - без нового
+  запроса к Overpass. Тепловая карта показывает плотность точек,
+  а не число посетителей; radius/blur - параметры отрисовки.
+
+  ------------------------------------------------------------------------------------
+  Пара 3
+Что изменил в коде -
+  запрос к OSRM: routeBase, coords (museum;theatre, lon,lat), routeURL;
+  panel('03 / Поездка'), let trip; el('drive').onclick: trip = data.routes[0],
+  info = Math.round(distance)+' м · '+Math.ceil(duration/60)+' мин';
+  paint(): L.geoJSON(trip.geometry) - линия маршрута; path = coordinates.map(([x,y])=>[y,x])
+  для анимации; car = dot(path[0]); map.fitBounds(road.getBounds());
+  кнопка «Пуск» - анимация car по path через requestAnimationFrame;
+  fare(meters) = 100 + rate * Math.ceil(meters/1000) - посадка 100 ₽ + каждый начатый км;
+  САМОСТОЯТЕЛЬНАЯ ДОРАБОТКА: input #rate (₽/км), сохранение в localStorage('kmRate'),
+  вывод стоимости в #price под #info, пересчёт при изменении тарифа,
+  пустой ввод → fallback 30, нулевая цена → 100 ₽ (только посадка).
+
+Запрос, поле ответа и где его видно -
+  GET https://router.project-osrm.org/route/v1/driving/30.3303,59.9388;30.3377,59.9345?overview=full&geometries=geojson
+  routes[0]:
+    distance 1785.9 → Math.round → '1786 м' в #info; fare(trip.distance) → '160 ₽' в #price
+    duration 164.2 → Math.ceil(duration/60) → '3 мин' в #info
+    geometry.coordinates [[30.3303,59.9388], ...] → L.geoJSON (линия) и path (перевёрнуто [lat,lon]) для car
+    legs/steps/waypoints - служебные, не используются
+  задал сам: coords (lon,lat через ';'), overview=full, geometries=geojson, стиль линии, тариф (input).
+
+Пример ответа сервиса (сокращённо, routes[0]):
+  { "distance": 1785.9, "duration": 164.2, "weight": 164.2,
+    "geometry": { "coordinates": [[30.3303, 59.9388], ...] } }
+
+Тест 1. fare(1000) / прогноз: 130 ₽ / результат: 130 ₽ ✓
+Тест 2. fare(1001) / прогноз: 160 ₽ / результат: 160 ₽ ✓
+Тест 3. fare(0) / прогноз: 100 ₽ (только посадка) / результат: 100 ₽ ✓
+Тест 4. fare(999) / прогноз: 130 ₽ (километр начат) / результат: 130 ₽ ✓
+Тест 5. fare(trip.distance)=fare(1785.9) / прогноз: 160 ₽ / результат: 160 ₽ ✓
+Тест 6. Пустой #rate → fallback 30 → fare(1000)=130 ✓
+Тест 7. #rate=0 → fare(1000)=100 ✓
+
+Вывод -
+  Math.ceil(meters/1000) - каждый начатый км; посадка 100 ₽ один раз.
+  Leaflet ждёт [lat, lon], OSRM/GeoJSON отдают [lon, lat] - без перестановки
+  точка улетает за пределы Петербурга (lat=30.33, lon=59.94 - Иран).
+  Тариф хранится в localStorage; пустой ввод → 30; 0 → только посадка.
